@@ -7,7 +7,7 @@ variable "project_name" {
 variable "environment" {
   description = "Deployment environment (dev, prod)"
   type        = string
-  default     = "dev"
+  default     = "v2"
 }
 
 variable "aws_region" {
