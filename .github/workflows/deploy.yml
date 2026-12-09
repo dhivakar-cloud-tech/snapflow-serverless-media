@@ -1,0 +1,103 @@
+name: Deploy SnapFlow to AWS (ap-south-1)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # Required for AWS IAM OIDC Federation (no static access keys!)
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  deploy:
+    name: Build, Provision & Deploy SnapFlow
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Worker Lambda Package (Linux Pillow Wheel)
+        run: |
+          rm -rf build/worker_lambda
+          mkdir -p build/worker_lambda
+          pip install --only-binary=:all: --target build/worker_lambda pillow
+          cp backend/worker_lambda/handler.py build/worker_lambda/handler.py
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Terraform Init, Validate & Apply
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform validate
+          terraform apply -auto-approve
+
+      - name: Export Terraform Outputs
+        id: tf
+        working-directory: terraform
+        run: |
+          echo "cloudfront_url=$(terraform output -raw cloudfront_url)" >> $GITHUB_OUTPUT
+          echo "cloudfront_domain=$(terraform output -raw cloudfront_domain_name)" >> $GITHUB_OUTPUT
+          echo "cloudfront_id=$(terraform output -raw cloudfront_distribution_id)" >> $GITHUB_OUTPUT
+          echo "api_url=$(terraform output -raw api_gateway_url)" >> $GITHUB_OUTPUT
+          echo "cognito_client_id=$(terraform output -raw cognito_client_id)" >> $GITHUB_OUTPUT
+          echo "frontend_bucket=$(terraform output -raw frontend_bucket_name)" >> $GITHUB_OUTPUT
+          echo "processed_bucket=$(terraform output -raw processed_bucket_name)" >> $GITHUB_OUTPUT
+          echo "ddb_table=$(terraform output -raw dynamodb_table_name)" >> $GITHUB_OUTPUT
+
+      - name: Generate Live AWS frontend/config.js & Sync Frontend to S3
+        run: |
+          cat << 'EOF' > frontend/config.js
+          window.SNAPFLOW_CONFIG = {
+            MODE: "aws",
+            API_BASE_URL: "${{ steps.tf.outputs.api_url }}",
+            AWS_REGION: "${{ env.AWS_REGION }}",
+            COGNITO_CLIENT_ID: "${{ steps.tf.outputs.cognito_client_id }}"
+          };
+          EOF
+
+          # Upload frontend with correct paths for CloudFront OAC
+          aws s3 sync frontend/ s3://${{ steps.tf.outputs.frontend_bucket }}/ --delete
+          aws s3 cp frontend/styles.css s3://${{ steps.tf.outputs.frontend_bucket }}/static/styles.css
+          aws s3 cp frontend/app.js s3://${{ steps.tf.outputs.frontend_bucket }}/static/app.js
+          aws s3 cp frontend/config.js s3://${{ steps.tf.outputs.frontend_bucket }}/static/config.js
+
+      - name: Seed 6 Default Earth & Space Showcase Images on AWS
+        env:
+          PROCESSED_BUCKET: ${{ steps.tf.outputs.processed_bucket }}
+          DDB_TABLE_NAME: ${{ steps.tf.outputs.ddb_table }}
+          CLOUDFRONT_DOMAIN: ${{ steps.tf.outputs.cloudfront_domain }}
+        run: |
+          pip install boto3 pillow
+          python scripts/seed_aws_defaults.py
+
+      - name: Invalidate CloudFront Cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ steps.tf.outputs.cloudfront_id }} \
+            --paths "/*"
+
+      - name: Print Live SnapFlow URL
+        run: |
+          echo "================================================"
+          echo "SnapFlow Live URL: ${{ steps.tf.outputs.cloudfront_url }}"
+          echo "================================================"

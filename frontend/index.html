@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapFlow — Cloud Media Platform</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- SCREEN 1: SIGN-IN / SIGN-UP / VERIFY (Amazon Cognito) -->
+  <section id="auth-screen" class="auth-wrapper">
+    <div class="auth-brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none">
+          <path d="M10 27h16a7 7 0 0 0 1.4-13.86A9 9 0 0 0 9.6 11.2 6.5 6.5 0 0 0 10 27Z" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="18" cy="18.5" r="4.2" stroke="#0F172A" stroke-width="2.2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">SnapFlow</div>
+        <div class="brand-sub">Cloud Media Platform</div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <h1 id="auth-heading">Sign in to SnapFlow</h1>
+      <p id="auth-subtitle" class="muted">Enter your saved email and password to view your personal media workspace</p>
+
+      <form id="login-form">
+        <div id="name-field-wrap" class="hidden">
+          <label class="field-label" for="name-input">Full Name</label>
+          <input id="name-input" type="text" placeholder="Your name" />
+        </div>
+
+        <label class="field-label" for="email-input">Email Address</label>
+        <input id="email-input" type="email" value="dhivakar@snapflow.io" placeholder="name@company.com" required />
+
+        <div id="password-field-wrap">
+          <label class="field-label" for="password-input">Password</label>
+          <input id="password-input" type="password" value="demo1234" placeholder="••••••••" required />
+        </div>
+
+        <div id="verify-code-wrap" class="hidden">
+          <label class="field-label" for="verify-code-input">Email Verification Code (Cognito)</label>
+          <input id="verify-code-input" type="text" placeholder="Enter 6-digit code sent to your email" />
+        </div>
+
+        <div id="auth-error" class="error-banner hidden"></div>
+
+        <button id="auth-submit-btn" type="submit" class="btn-primary btn-full">Sign In</button>
+      </form>
+
+      <div style="text-align: center; margin-top: 16px; font-size: 13px;" class="muted">
+        <span id="auth-switch-prompt">Don't have an account?</span>
+        <button id="btn-toggle-auth" type="button" class="btn-ghost btn-xs" style="color: var(--primary); font-weight: 700;">Sign up</button>
+      </div>
+    </div>
+
+    <div class="cognito-pill">
+      <span class="dot-blue"></span> <span id="cognito-mode-label">Secured by Amazon Cognito</span>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE (After Sign-In) -->
+  <div id="app-shell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="logo-mark small" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M10 27h16a7 7 0 0 0 1.4-13.86A9 9 0 0 0 9.6 11.2 6.5 6.5 0 0 0 10 27Z" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18" cy="18.5" r="4.2" stroke="#0F172A" stroke-width="2.2"/>
+          </svg>
+        </div>
+        <span class="brand-name small">SnapFlow</span>
+      </div>
+
+      <nav class="topbar-nav">
+        <button id="nav-gallery" class="nav-tab active" type="button">Gallery</button>
+        <button id="nav-upload" class="nav-tab" type="button">Upload</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button id="btn-new-upload" class="btn-primary btn-sm" type="button">+ New Upload</button>
+        <div class="user-chip">
+          <span id="user-avatar" class="avatar">D</span>
+          <span id="user-name" class="user-label">Dhivakar</span>
+        </div>
+        <button id="btn-logout" class="btn-ghost btn-sm" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- SPLIT MEDIA GALLERY -->
+      <section id="view-gallery">
+        <div class="page-header">
+          <div>
+            <div class="breadcrumb">Assets / Media Gallery</div>
+            <h2>Media Gallery <span id="gallery-count" class="count-pill">0 total</span></h2>
+            <p class="muted">Processed WebP assets delivered via CloudFront OAC with 7-day DynamoDB TTL.</p>
+          </div>
+          <div class="gallery-actions">
+            <input id="search-input" class="search-box" type="search" placeholder="Filter by filename..." />
+            <button id="btn-refresh" class="btn-secondary btn-sm" type="button">Refresh</button>
+          </div>
+        </div>
+
+        <div class="gallery-section">
+          <div class="gallery-section-header">
+            <div class="section-title-group">
+              <h3>Your Images</h3>
+              <span id="user-images-count" class="count-pill blue">0</span>
+              <span id="user-email-badge" class="muted small"></span>
+            </div>
+          </div>
+
+          <div id="user-gallery-empty" class="empty-state compact hidden">
+            <div class="empty-icon">☁️</div>
+            <div>
+              <strong>You haven't uploaded any images yet</strong>
+              <p class="muted small">Upload photos to watch them process through Private S3 → SQS → Worker Lambda → CloudFront.</p>
+            </div>
+            <button id="btn-empty-upload" class="btn-primary btn-sm" type="button">+ Upload Image</button>
+          </div>
+
+          <div id="user-gallery-grid" class="gallery-grid"></div>
+        </div>
+
+        <div class="gallery-section">
+          <div class="gallery-section-header">
+            <div class="section-title-group">
+              <h3>Default Images</h3>
+              <span id="default-images-count" class="count-pill">0</span>
+              <span class="muted small">Shared showcase assets available to all users</span>
+            </div>
+          </div>
+
+          <div id="default-gallery-grid" class="gallery-grid"></div>
+        </div>
+      </section>
+
+      <!-- UPLOAD & ASYNC PROCESSING TRACKER -->
+      <section id="view-upload" class="hidden">
+        <div class="page-header">
+          <div>
+            <div class="breadcrumb">Cloud Media Platform / Uploads</div>
+            <h2>Upload Media</h2>
+            <p class="muted">Uploads directly to Private S3 via Pre-Signed URL, then resizes asynchronously through SQS + Worker Lambda.</p>
+          </div>
+        </div>
+
+        <div id="upload-card" class="card">
+          <div id="dropzone" class="dropzone" tabindex="0">
+            <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+            <div id="dropzone-empty">
+              <div class="drop-icon">⬆️</div>
+              <div class="drop-title">Drop an Earth or Space image here, or <span class="link-blue">browse files</span></div>
+              <div class="muted small">Supports JPG, PNG, WebP</div>
+            </div>
+            <div id="dropzone-preview" class="preview-row hidden">
+              <img id="preview-thumb" alt="Selected preview" />
+              <div class="preview-meta">
+                <div id="preview-name" class="preview-title"></div>
+                <div id="preview-info" class="muted small"></div>
+                <button id="btn-change-file" class="btn-ghost btn-xs" type="button">Change file</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="variants-section">
+            <div class="section-label">OUTPUT VARIANTS (GENERATED BY WORKER LAMBDA)</div>
+            <div class="variant-checks">
+              <label class="check-card">
+                <input type="checkbox" name="variant" value="thumb_300" checked />
+                <div>
+                  <div class="check-title">Thumbnail 300px</div>
+                  <div class="muted small">Fast grid previews (WebP)</div>
+                </div>
+              </label>
+              <label class="check-card">
+                <input type="checkbox" name="variant" value="medium_800" checked />
+                <div>
+                  <div class="check-title">Medium 800px</div>
+                  <div class="muted small">Balanced detail view (WebP)</div>
+                </div>
+              </label>
+              <label class="check-card">
+                <input type="checkbox" name="variant" value="web_1080" checked />
+                <div>
+                  <div class="check-title">Web HD 1080px</div>
+                  <div class="muted small">High-res edge delivery (WebP)</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <span class="muted small">Files upload directly to Private S3 and trigger SQS asynchronously.</span>
+            <button id="btn-start-upload" class="btn-primary" type="button" disabled>Upload Image</button>
+          </div>
+        </div>
+
+        <div id="processing-card" class="card hidden">
+          <div class="proc-header">
+            <div>
+              <h3>Active Upload &amp; Async Processing</h3>
+              <span id="proc-job-id" class="muted small"></span>
+            </div>
+            <span id="proc-badge" class="status-pill processing">Status: PROCESSING</span>
+          </div>
+
+          <div class="proc-file-row">
+            <img id="proc-thumb" alt="Uploading file" />
+            <div class="proc-file-meta">
+              <div id="proc-filename" class="preview-title"></div>
+              <div id="proc-upload-label" class="small muted">Uploading directly to S3...</div>
+              <div class="progress-track">
+                <div id="proc-progress-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stepper">
+            <div class="step" data-step="1">
+              <div class="step-dot">1</div>
+              <div class="step-title">Direct S3 Upload</div>
+              <div class="step-sub">Pre-Signed PUT</div>
+            </div>
+            <div class="step" data-step="2">
+              <div class="step-dot">2</div>
+              <div class="step-title">Queued in SQS</div>
+              <div class="step-sub">S3 Event Notification</div>
+            </div>
+            <div class="step" data-step="3">
+              <div class="step-dot">3</div>
+              <div class="step-title">Lambda Resizing</div>
+              <div class="step-sub">Python + Pillow</div>
+            </div>
+            <div class="step" data-step="4">
+              <div class="step-dot">4</div>
+              <div class="step-title">CloudFront Ready</div>
+              <div class="step-sub">DynamoDB Updated</div>
+            </div>
+          </div>
+
+          <div id="proc-done-actions" class="card-footer hidden">
+            <span class="muted small">All WebP variants are ready and cached on CloudFront.</span>
+            <div class="btn-group">
+              <button id="btn-upload-another" class="btn-secondary" type="button">Upload Another</button>
+              <button id="btn-view-in-gallery" class="btn-primary" type="button">View in Gallery</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- IMAGE DETAIL & CLOUDFRONT SHARE MODAL -->
+  <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="modal-category" class="breadcrumb">Assets / Detail</span>
+          <h3 id="modal-filename">image.jpg</h3>
+        </div>
+        <div class="modal-header-right">
+          <span class="status-pill ready">READY</span>
+          <button id="btn-close-modal" class="btn-ghost btn-sm" type="button">✕ Close</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-preview-pane">
+          <img id="modal-image" alt="Processed asset preview" />
+          <div id="modal-dimensions" class="muted small"></div>
+        </div>
+
+        <div class="modal-info-pane">
+          <div class="section-label">PROCESSED VARIANTS (WEBP)</div>
+          <div id="modal-variants" class="variant-list"></div>
+
+          <div class="section-label" style="margin-top: 20px;">SHARE VIA CLOUDFRONT CDN</div>
+          <div class="share-box">
+            <input id="modal-cdn-url" type="text" readonly />
+            <button id="btn-copy-link" class="btn-primary btn-sm" type="button">Copy Link</button>
+          </div>
+          <div id="copy-toast" class="copy-toast hidden">Copied CDN URL to clipboard!</div>
+
+          <div class="ttl-box">
+            <span id="modal-ttl">Expires in 7 days (DynamoDB TTL)</span>
+            <button id="btn-delete-asset" class="btn-danger-ghost btn-xs" type="button">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/config.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

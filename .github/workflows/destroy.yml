@@ -1,0 +1,48 @@
+name: Destroy SnapFlow AWS Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DESTROY to confirm tearing down all SnapFlow AWS resources'
+        required: true
+        default: ''
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  destroy:
+    name: Terraform Destroy (Cost-Safe Teardown)
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.confirm == 'DESTROY' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Prepare dummy worker build folder for Terraform state read
+        run: |
+          mkdir -p build/worker_lambda
+          cp backend/worker_lambda/handler.py build/worker_lambda/handler.py
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Terraform Destroy
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform destroy -auto-approve
