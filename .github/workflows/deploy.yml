@@ -12,7 +12,7 @@ permissions:
 env:
   AWS_REGION: ap-southeast-2
   TF_VAR_aws_region: ap-southeast-2
-  TF_VAR_environment: v2
+  TF_VAR_environment: v3
 
 jobs:
   deploy:
@@ -46,10 +46,35 @@ jobs:
         with:
           terraform_version: "1.9.5"
 
+      - name: Ensure Remote Terraform State S3 Bucket
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          STATE_BUCKET="snapflow-tfstate-${ACCOUNT_ID}-${AWS_REGION}"
+          echo "TF_STATE_BUCKET=${STATE_BUCKET}" >> "$GITHUB_ENV"
+
+          if ! aws s3api head-bucket --bucket "${STATE_BUCKET}" 2>/dev/null; then
+            if [ "${AWS_REGION}" = "us-east-1" ]; then
+              aws s3api create-bucket --bucket "${STATE_BUCKET}"
+            else
+              aws s3api create-bucket \
+                --bucket "${STATE_BUCKET}" \
+                --create-bucket-configuration LocationConstraint="${AWS_REGION}"
+            fi
+            aws s3api put-public-access-block \
+              --bucket "${STATE_BUCKET}" \
+              --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+            aws s3api put-bucket-versioning \
+              --bucket "${STATE_BUCKET}" \
+              --versioning-configuration Status=Enabled
+          fi
+
       - name: Terraform Init, Validate & Apply
         working-directory: terraform
         run: |
-          terraform init
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=snapflow/${{ env.TF_VAR_environment }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}"
           terraform validate
           terraform apply -auto-approve
 
@@ -78,7 +103,7 @@ jobs:
           EOF
 
           # Upload frontend with correct paths for CloudFront OAC
-          aws s3 sync frontend/ s3://${{ steps.tf.outputs.frontend_bucket }}/ --delete
+          aws s3 sync frontend/ s3://${{ steps.tf.outputs.frontend_bucket }}/ --delete --exclude "static/*"
           aws s3 cp frontend/styles.css s3://${{ steps.tf.outputs.frontend_bucket }}/static/styles.css
           aws s3 cp frontend/app.js s3://${{ steps.tf.outputs.frontend_bucket }}/static/app.js
           aws s3 cp frontend/config.js s3://${{ steps.tf.outputs.frontend_bucket }}/static/config.js

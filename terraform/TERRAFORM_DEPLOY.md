@@ -1,4 +1,4 @@
-# SnapFlow — Cost-Safe Terraform Deployment Guide (`ap-south-1`)
+# SnapFlow — Cost-Safe Terraform Deployment Guide (`ap-southeast-2`)
 
 ## 1. Extract into `project-2`
 Extract `snapflow-terraform.zip` directly into your `project-2` folder so you have:
@@ -11,11 +11,11 @@ From `project-2` in VS Code PowerShell:
 .\scripts\build_worker_lambda.ps1
 ```
 
-## 3. Deploy to AWS (`ap-south-1`)
+## 3. Deploy to AWS (`ap-southeast-2`)
 Make sure `aws sts get-caller-identity` succeeds, then run:
 ```powershell
 cd terraform
-terraform init
+terraform init -backend-config="bucket=snapflow-tfstate-<your-account-id>-ap-southeast-2" -backend-config="key=snapflow/v3/terraform.tfstate" -backend-config="region=ap-southeast-2"
 terraform plan
 terraform apply
 ```

@@ -26,7 +26,7 @@ DEFAULT_SEED_FILES = [
 
 
 def main():
-    region = os.environ.get("AWS_REGION", "ap-south-1")
+    region = os.environ.get("AWS_REGION", "ap-southeast-2")
     processed_bucket = os.environ["PROCESSED_BUCKET"]
     ddb_table_name = os.environ["DDB_TABLE_NAME"]
     cdn_domain = os.environ.get("CLOUDFRONT_DOMAIN", "").rstrip("/")

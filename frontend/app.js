@@ -2,12 +2,12 @@
   const CFG = window.SNAPFLOW_CONFIG || {
     MODE: "local",
     API_BASE_URL: "",
-    AWS_REGION: "ap-south-1",
+    AWS_REGION: "ap-southeast-2",
     COGNITO_CLIENT_ID: "",
   };
   const IS_AWS = CFG.MODE === "aws";
   const API_BASE = (CFG.API_BASE_URL || "").replace(/\/$/, "");
-  const COGNITO_ENDPOINT = `https://cognito-idp.${CFG.AWS_REGION || "ap-south-1"}.amazonaws.com/`;
+  const COGNITO_ENDPOINT = `https://cognito-idp.${CFG.AWS_REGION || "ap-southeast-2"}.amazonaws.com/`;
 
   const state = {
     token: localStorage.getItem("snapflow_token") || "",

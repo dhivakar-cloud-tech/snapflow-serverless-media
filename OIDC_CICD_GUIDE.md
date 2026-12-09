@@ -21,6 +21,6 @@ Follow these 3 quick steps once in your AWS account so GitHub Actions can deploy
 2. **Name:** `AWS_ROLE_ARN`
 3. **Secret:** paste the Role ARN from Step 2 and save.
 
-Now every push to `main` (or manual run under the **Actions** tab) will automatically build the Linux Pillow Lambda ZIP, deploy Terraform in `ap-south-1`, sync the frontend with live AWS config, seed the 6 default showcase images, and print your live CloudFront HTTPS URL!
+Now every push to `main` (or manual run under the **Actions** tab) will automatically build the Linux Pillow Lambda ZIP, bootstrap an S3 remote Terraform state bucket (`snapflow-tfstate-<account-id>-ap-southeast-2`), deploy Terraform in `ap-southeast-2`, sync the frontend with live AWS config, seed the 6 default showcase images, and print your live CloudFront HTTPS URL!
 
-> **Note on Terraform State in CI/CD:** By default, `terraform/versions.tf` uses local state. If you want `deploy.yml` and `destroy.yml` to share state across GitHub Actions runs, create one small private S3 bucket (e.g., `snapflow-tfstate-<your-account-id>`) in `ap-south-1` and add a `backend "s3" { ... }` block inside `terraform/versions.tf`.
+> **Note on Terraform State in CI/CD:** `terraform/versions.tf` uses `backend "s3" {}` and both `deploy.yml` and `destroy.yml` automatically configure the remote S3 state bucket `snapflow-tfstate-<account-id>-ap-southeast-2` so infrastructure state persists across GitHub Actions runs.

@@ -4,6 +4,6 @@
 window.SNAPFLOW_CONFIG = {
   MODE: "local",
   API_BASE_URL: "",
-  AWS_REGION: "ap-south-1",
+  AWS_REGION: "ap-southeast-2",
   COGNITO_CLIENT_ID: "",
 };
